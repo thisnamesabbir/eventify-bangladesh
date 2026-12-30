@@ -8,6 +8,8 @@ const publicPaths = new Set([
   "/applications/organizer", "/applications/volunteer", "/opportunities", "/partners",
   "/sponsorship", "/sponsors/apply", "/partners", "/campus-ambassador", "/ambassadors", "/ambassadors/apply",
   "/api/public/campus-ambassador",
+  "/api/worker-health",
+  "/events",
 ]);
 
 function redirectTo(request: NextRequest, path: string, response?: NextResponse) {
@@ -37,6 +39,10 @@ export async function proxy(request: NextRequest) {
   const isPublic =
     publicPaths.has(pathname)
     || /^\/(about|opportunities)\/[^/]+$/.test(pathname)
+    || (
+      /^\/events\/[^/]+$/.test(pathname)
+      && !new Set(["saved", "manage", "registrations", "create"]).has(pathname.split("/")[2])
+    )
     || /^\/certificates\/verify\/[^/]+$/.test(pathname)
     || /^\/api\/public\/.+$/.test(pathname);
   const config = getSupabaseConfig();
@@ -72,7 +78,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (!pathname.startsWith("/admin") && !["/login", "/auth/callback", "/maintenance"].includes(pathname)) {
+  if (!pathname.startsWith("/admin") && pathname !== "/api/worker-health" && !["/login", "/auth/callback", "/maintenance"].includes(pathname)) {
     const { data: flags, error: flagsError } = await supabase.rpc("platform_runtime_flags");
     if (!flagsError && flags?.maintenance_mode === true) return redirectTo(request, "/maintenance", response);
   }

@@ -1,13 +1,10 @@
 import "server-only";
-import { cacheLife } from "next/cache";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { DEFAULT_ORGANIZATION_IDENTITY, organizationIdentityFromSettings } from "@/lib/organization/identity";
 import { isMissingSupabaseSchemaObject } from "@/lib/supabase/errors";
 import { createPublicServerClient } from "@/lib/supabase/public-server";
 
 export async function getOrganizationIdentity() {
-  "use cache";
-  cacheLife("minutes");
   if (!getSupabaseConfig()) return DEFAULT_ORGANIZATION_IDENTITY;
 
   const supabase = createPublicServerClient();

@@ -1,5 +1,4 @@
 import "server-only";
-import { cacheLife } from "next/cache";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
@@ -54,8 +53,6 @@ export const getPublishedCmsPage = cache(async function getPublishedCmsPage(slug
 });
 
 export async function getPublicWebsiteSettings() {
-  "use cache";
-  cacheLife("minutes");
   if (!getSupabaseConfig()) return null;
   const supabase = createPublicServerClient();
   const { data, error } = await supabase.from("website_settings").select("seo_title,meta_description,footer_text,cookie_notice,privacy_page_id,terms_page_id").eq("id", "main").maybeSingle();

@@ -48,6 +48,8 @@ import type {
   TeamMessage,
 } from "@/lib/teams/types";
 import { cn } from "@/lib/utils";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { useTypingIndicator } from "@/components/chat/use-typing-indicator";
 
 type Panel = "overview" | "chat" | "members" | "requests" | "events";
 type FormFields = {
@@ -323,7 +325,6 @@ export function TeamWorkspace({
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const [inviteUsername, setInviteUsername] = useState("");
   const [draft, setDraft] = useState("");
-  const [typingNames, setTypingNames] = useState<string[]>([]);
   const [onlineCount, setOnlineCount] = useState(0);
   const messageEndRef = useRef<HTMLDivElement>(null);
   const teamChannelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
@@ -335,7 +336,6 @@ export function TeamWorkspace({
   const messageLoadIdRef = useRef(0);
   const directoryRequestId = useRef(0);
   const teamRequestId = useRef(0);
-  const typingSentAt = useRef(0);
   const teamRef = useRef<Team | null>(null);
   const saveInFlightRef = useRef(false);
   const joinSubmitInFlightRef = useRef(false);
@@ -1149,13 +1149,6 @@ export function TeamWorkspace({
       .on("presence", { event: "sync" }, () => {
         const state = teamChannel.presenceState();
         setOnlineCount(Object.keys(state).length);
-      })
-      .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (typeof payload.userId !== "string" || payload.userId === userId) return;
-        const typingUser = membersRef.current.find((member) => member.user_id === payload.userId)?.profile;
-        if (!typingUser) return;
-        setTypingNames((current) => current.includes(typingUser.full_name) ? current : [...current, typingUser.full_name]);
-        setTimeout(() => setTypingNames((current) => current.filter((name) => name !== typingUser.full_name)), 2200);
       });
 
       debug("handlers-registered", {
@@ -1249,7 +1242,6 @@ export function TeamWorkspace({
           debug("channel-cleanup-finished", { topic: channel?.topic, status });
         });
       }
-      setTypingNames([]);
       setOnlineCount(0);
     };
   }, [fail, loadAchievements, loadActivity, loadAnnouncements, loadEvents, loadMembers, loadMessages, loadRequests, loadSentInvitations, loadTeam, realtimeInstanceId, supabase, teamId, teamRole, teamUsername, userId]);
@@ -1842,8 +1834,17 @@ export function TeamWorkspace({
     }
   };
 
+  const { typingUsers: teamTypingUsers, markTyping: markTeamTyping, stopTyping: stopTeamTyping } = useTypingIndicator({
+    supabase,
+    conversationType: "team",
+    conversationId: team?.id ?? "",
+    userId,
+    enabled: Boolean(team?.id && panel === "chat"),
+  });
+
   const sendTeamMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    stopTeamTyping();
     if (!supabase || !team || !draft.trim() || draft.trim().length > 4000) return;
     const body = draft.trim();
     const { data, error } = await supabase.from("team_messages")
@@ -1872,18 +1873,6 @@ export function TeamWorkspace({
         reason: "channel-not-ready; queued-until-subscribed",
       });
     }
-  };
-
-  const broadcastTyping = () => {
-    if (!teamChannelRef.current || Date.now() - typingSentAt.current < 1200) return;
-    typingSentAt.current = Date.now();
-    void teamChannelRef.current.send({
-      type: "broadcast",
-      event: "typing",
-      payload: { userId, name: members.find((member) => member.user_id === userId)?.profile?.full_name ?? "A teammate" },
-    }).then((status) => {
-      if (status !== "ok") fail(`Typing indicator update failed: ${status}.`);
-    });
   };
 
   const postAnnouncement = async (event: FormEvent<HTMLFormElement>) => {
@@ -2137,7 +2126,7 @@ export function TeamWorkspace({
 
               {panel === "requests" && <div className="p-4 sm:p-6"><div><h2 className="text-base font-bold">Join requests</h2><p className="mt-1 text-[10px] text-[var(--muted)]">Review applicants before adding them to the roster.</p></div><div className="mt-4 space-y-2">{requests.map((request) => <article key={request.id} className="flex flex-wrap items-center gap-3 rounded-xl border bg-[var(--surface)] p-3"><span className="size-10 shrink-0"><PersonMark member={request.user} /></span><div className="min-w-0 flex-1"><p className="text-xs font-semibold">{request.user?.full_name ?? "Student"} <span className="font-normal text-[var(--muted)]">@{request.user?.username}</span></p><p className="mt-1 text-[9px] text-[var(--muted)]">Requested {dateLabel(request.created_at)}{request.message ? ` · ${request.message}` : ""}</p>{request.application_reason && <p className="mt-2 text-[10px] leading-5">Reason: {request.application_reason}</p>}{!!request.applicant_skills?.length && <p className="mt-1 text-[9px] text-[var(--muted)]">Applicant skills: {request.applicant_skills.join(", ")}</p>}<p className="mt-1 text-[9px] text-[var(--muted)]">Experience: {request.experience_level ?? "any"}</p>{!!request.user?.skills?.length && <p className="mt-1 text-[9px] text-[var(--muted)]">Profile skills: {request.user.skills.join(", ")}</p>}</div><button type="button" onClick={() => void decideRequest(request, true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--accent-strong)] px-3 text-[10px] font-semibold text-white"><Check size={13} /> Accept</button><button type="button" onClick={() => void decideRequest(request, false)} className="min-h-9 rounded-lg border px-3 text-[10px] font-semibold text-[var(--muted)]">Reject</button></article>)}{!requests.length && <div className="rounded-xl border border-dashed p-10 text-center text-xs text-[var(--muted)]">No pending join requests.</div>}</div></div>}
 
-              {panel === "chat" && <div className="flex h-[min(650px,calc(100vh-280px))] min-h-[420px] flex-col"><header className="flex items-center justify-between border-b px-4 py-3"><div><h2 className="text-xs font-bold">Team chat</h2><p className="mt-0.5 text-[9px] text-[var(--muted)]">Real-time conversation for team members</p></div><span className="inline-flex items-center gap-1.5 text-[9px] text-[var(--muted)]"><span className="size-1.5 rounded-full bg-emerald-400" /> {onlineCount} online</span></header><div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">{visibleMessages.map((message) => <article key={message.id} className="flex gap-2.5"><span className="size-8 shrink-0"><PersonMark member={message.author} /></span><div className="min-w-0 max-w-[88%]"><div className="flex flex-wrap items-baseline gap-2"><span className="text-[10px] font-semibold">{message.author?.full_name ?? "Team member"}</span><time className="text-[9px] text-[var(--muted)]">{timeLabel(message.created_at)}</time></div><p className="mt-1 whitespace-pre-wrap break-words rounded-xl rounded-tl-sm bg-[var(--surface)] px-3 py-2 text-xs leading-5">{message.body}</p></div></article>)}{!visibleMessages.length && <div className="grid h-full place-items-center text-center"><div><MessageCircle size={22} className="mx-auto text-[var(--muted)]" /><p className="mt-3 text-xs font-semibold">Start your team conversation</p><p className="mt-1 text-[10px] text-[var(--muted)]">Share progress, ideas, and questions.</p></div></div>}{typingNames.length > 0 && <p className="text-[9px] text-[var(--muted)]">{typingNames.join(", ")} typing…</p>}<div ref={messageEndRef} /></div><form onSubmit={sendTeamMessage} className="flex items-end gap-2 border-t p-3"><textarea value={draft} onChange={(event) => { setDraft(event.target.value); broadcastTyping(); }} maxLength={4000} rows={1} placeholder="Message your team…" aria-label="Team message" className="max-h-28 min-h-10 min-w-0 flex-1 resize-y rounded-lg border bg-[var(--surface)] px-3 py-2.5 text-xs outline-none focus:border-[var(--accent)]" /><button type="submit" disabled={!draft.trim()} className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--accent-strong)] text-white disabled:opacity-50" aria-label="Send message"><Send size={15} /></button></form></div>}
+              {panel === "chat" && <div className="flex h-[min(650px,calc(100vh-280px))] min-h-[420px] flex-col"><header className="flex items-center justify-between border-b px-4 py-3"><div><h2 className="text-xs font-bold">Team chat</h2><p className="mt-0.5 text-[9px] text-[var(--muted)]">Real-time conversation for team members</p></div><span className="inline-flex items-center gap-1.5 text-[9px] text-[var(--muted)]"><span className="size-1.5 rounded-full bg-emerald-400" /> {onlineCount} online</span></header><div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">{visibleMessages.map((message) => <article key={message.id} className="flex gap-2.5"><span className="size-8 shrink-0"><PersonMark member={message.author} /></span><div className="min-w-0 max-w-[88%]"><div className="flex flex-wrap items-baseline gap-2"><span className="text-[10px] font-semibold">{message.author?.full_name ?? "Team member"}</span><time className="text-[9px] text-[var(--muted)]">{timeLabel(message.created_at)}</time></div><p className="mt-1 whitespace-pre-wrap break-words rounded-xl rounded-tl-sm bg-[var(--surface)] px-3 py-2 text-xs leading-5">{message.body}</p></div></article>)}{!visibleMessages.length && <div className="grid h-full place-items-center text-center"><div><MessageCircle size={22} className="mx-auto text-[var(--muted)]" /><p className="mt-3 text-xs font-semibold">Start your team conversation</p><p className="mt-1 text-[10px] text-[var(--muted)]">Share progress, ideas, and questions.</p></div></div>}{teamTypingUsers.length > 0 && <TypingIndicator users={teamTypingUsers} />}<div ref={messageEndRef} /></div><form onSubmit={sendTeamMessage} className="flex items-end gap-2 border-t p-3"><textarea value={draft} onChange={(event) => { setDraft(event.target.value); markTeamTyping(event.target.value); }} onBlur={stopTeamTyping} maxLength={4000} rows={1} placeholder="Message your team…" aria-label="Team message" className="max-h-28 min-h-10 min-w-0 flex-1 resize-y rounded-lg border bg-[var(--surface)] px-3 py-2.5 text-xs outline-none focus:border-[var(--accent)]" /><button type="submit" disabled={!draft.trim()} className="grid size-10 shrink-0 place-items-center rounded-lg bg-[var(--accent-strong)] text-white disabled:opacity-50" aria-label="Send message"><Send size={15} /></button></form></div>}
 
               {panel === "events" && <div className="p-4 sm:p-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-base font-bold">Events & competitions</h2><p className="mt-1 text-[10px] text-[var(--muted)]">Connect your team with published Eventify opportunities.</p></div></div><div className="mt-4 space-y-2">{events.filter((item) => linkedEventIds.includes(item.id)).map((item) => <Link key={item.id} href={`/events/${item.slug}`} className="flex items-center gap-3 rounded-xl border bg-[var(--surface)] p-3 hover:border-[var(--accent)]"><span className="grid size-10 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><CalendarDays size={16} /></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{item.title}</span><span className="mt-1 block text-[9px] text-[var(--muted)]">{item.status} · {dateLabel(item.starts_at)}</span></span><ArrowRight size={14} className="text-[var(--muted)]" /></Link>)}{!linkedEventIds.length && <p className="rounded-xl border border-dashed p-5 text-center text-[10px] text-[var(--muted)]">No events connected yet.</p>}</div>{(teamRole === "leader" || teamRole === "admin") && <div className="mt-6 border-t pt-5"><h3 className="text-xs font-bold">Link an event</h3><div className="mt-3 grid gap-2 sm:grid-cols-2">{events.filter((item) => !linkedEventIds.includes(item.id)).slice(0, 12).map((item) => <div key={item.id} className="flex min-w-0 items-center gap-2 rounded-lg border bg-[var(--surface)] p-2.5"><span className="min-w-0 flex-1 truncate text-[10px] font-medium">{item.title}</span><button type="button" onClick={() => void linkEvent(item.id)} className="min-h-8 shrink-0 rounded-md border px-2 text-[9px] font-semibold text-[var(--accent)] hover:bg-[var(--accent-soft)]">Connect</button></div>)}</div></div>}</div>}
             </main>

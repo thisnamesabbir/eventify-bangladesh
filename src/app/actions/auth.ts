@@ -165,7 +165,26 @@ export async function signIn(_previousState: AuthFormState, formData: FormData):
     }
   }
 
-  redirect("/events");
+  const requestedNext = formData.get("next");
+  let destination = "/events";
+
+  if (
+    typeof requestedNext === "string" &&
+    requestedNext.startsWith("/events/") &&
+    !requestedNext.startsWith("//") &&
+    !requestedNext.includes("\\")
+  ) {
+    try {
+      const candidate = new URL(requestedNext, "https://eventify.invalid");
+      if (candidate.origin === "https://eventify.invalid" && candidate.pathname.startsWith("/events/")) {
+        destination = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+      }
+    } catch {
+      // Keep the safe default destination.
+    }
+  }
+
+  redirect(destination);
 }
 
 export async function sendPasswordReset(_previousState: AuthFormState, formData: FormData): Promise<AuthFormState> {

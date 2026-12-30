@@ -3,8 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   allowedDevOrigins: ["127.0.0.1"],
-  cacheComponents: true,
-  partialPrefetching: true,
   experimental: {
     serverActions: {
       bodySizeLimit: "11mb",
@@ -30,3 +28,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+import('@opennextjs/cloudflare').then(m => m.initOpenNextCloudflareForDev());

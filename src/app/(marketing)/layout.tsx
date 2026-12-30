@@ -20,12 +20,12 @@ async function MarketingLayoutContent({ children }: Readonly<{ children: React.R
   await connection();
   const [identity, settings] = await Promise.all([getOrganizationIdentity(), getPublicWebsiteSettings()]);
   return (
-    <>
+    <div className="public-winter relative">
       <MarketingNav identity={identity} />
       {children}
       <MarketingFooter identity={identity} footerText={settings?.footer_text ?? ""} />
       <CookieNotice notice={settings?.cookie_notice ?? ""} />
-    </>
+    </div>
   );
 }
 

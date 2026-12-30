@@ -1,5 +1,4 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { isMissingSupabaseSchemaObject } from "@/lib/supabase/errors";
 import { createPublicServerClient } from "@/lib/supabase/public-server";
@@ -28,9 +27,6 @@ export async function getOpportunityBookmarkIds(userId: string, opportunityIds: 
 }
 
 export async function getOpportunityDiscovery(filters: OpportunityFilters = {}) {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("opportunities", "opportunity-categories");
 
   if (!getSupabaseConfig()) return { opportunities: [], categories: [], error: "Opportunity data is not connected to Supabase." };
   const supabase = createPublicServerClient();
@@ -83,9 +79,6 @@ export async function getOpportunityDiscovery(filters: OpportunityFilters = {}) 
 }
 
 export async function getPublishedOpportunity(slug: string) {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("opportunities", "opportunity-categories");
 
   if (!getSupabaseConfig()) return null;
   const supabase = createPublicServerClient();

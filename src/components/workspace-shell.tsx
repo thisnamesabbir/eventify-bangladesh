@@ -13,7 +13,7 @@ import type { OrganizationIdentity } from "@/lib/organization/identity";
 
 function Brand({ identity }: { identity: OrganizationIdentity }) {
   return (
-    <Link href="/events" className="flex min-w-0 items-center gap-3" aria-label={`${identity.name} home`}>
+    <Link href="/dashboard" className="flex min-w-0 items-center gap-3" aria-label={`${identity.name} dashboard`}>
       <span aria-hidden="true" className="relative grid size-9 shrink-0 place-items-center overflow-hidden border border-white/15 bg-white/[0.06] font-serif text-lg font-semibold text-[#c7b9ff]">
         {identity.logoUrl ? <span className="absolute inset-0 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${identity.logoUrl}")` }} /> : <><span>{identity.name.slice(0, 1)}</span><span className="absolute bottom-1 right-1 h-2.5 w-px bg-[#c7b9ff]" /></>}
       </span>
@@ -36,7 +36,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
   const isSearchRoute = pathname === "/search";
   const isAmbassadorRoute = pathname === "/campus-ambassador/dashboard";
   const currentPage =
-    pathname === "/"
+    pathname === "/dashboard"
       ? homeNavigation.label
       : (pathname === "/campus-ambassador/dashboard" ? "Campus Ambassador" : workspaceSections.find((section) => `/${section.slug}` === pathname)?.label
         ?? (pathname === "/announcements" ? "Announcements" : pathname.startsWith("/teams/") ? "Teams" : isCommunityRoute ? "Community" : "Workspace"));
@@ -80,7 +80,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
   const showContextNavigation = navLinks.length > 0;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="winter-workspace flex min-h-screen">
       <button
         className={cn("fixed inset-0 z-40 bg-black/55 transition-opacity duration-200 md:hidden", showContextNavigation && mobileOpen ? "opacity-100" : "pointer-events-none opacity-0")}
         aria-label="Close navigation"
@@ -91,7 +91,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
       {showContextNavigation && <aside
         aria-label={isCommunityRoute ? "Community navigation" : isEventsRoute ? "Events navigation" : isTeamsRoute ? "Teams navigation" : isAccountRoute ? "Account navigation" : isSearchRoute ? "Discovery navigation" : "Campus Ambassador navigation"}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col border-r border-white/[0.08] bg-[#101b2a] px-4 py-5 transition-transform duration-200 ease-out md:sticky md:top-0 md:z-20 md:h-screen md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col border-r border-cyan-100/10 bg-[#091c2b]/95 px-4 py-5 shadow-[18px_0_60px_rgba(2,12,24,0.34)] backdrop-blur-2xl transition-transform duration-200 ease-out md:sticky md:top-0 md:z-20 md:h-screen md:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -119,7 +119,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
               className={cn(
                 "relative flex min-h-10 items-center gap-3 px-3 text-[12px] font-medium transition-colors",
                 active
-                  ? "bg-white/[0.08] text-white before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-[#b7a3f4]"
+                  ? "bg-cyan-100/[0.11] text-white before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:bg-cyan-300 shadow-[0_8px_24px_rgba(3,17,30,0.18)]"
                   : "text-slate-400 hover:bg-white/[0.05] hover:text-white",
               )}
             >
@@ -137,7 +137,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
       </aside>}
 
       <div className={cn("flex min-w-0 flex-1 flex-col", isCommunityDetailRoute && "min-h-0")}>
-        <header className="sticky top-0 z-30 flex h-[66px] items-center justify-between border-b bg-[var(--background)] px-4 sm:px-7 lg:px-10">
+        <header className="sticky top-0 z-30 flex h-[66px] items-center justify-between border-b border-cyan-100/10 bg-[#091c2b]/78 px-4 backdrop-blur-2xl sm:px-7 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
             <button
               hidden={!showContextNavigation}
@@ -164,7 +164,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
             </Link>
           </div>
         </header>
-        <nav className="border-b bg-[var(--surface)]" aria-label="Eventify workspaces">
+        <nav className="relative z-[2] border-b border-cyan-100/10 bg-[#0b2032]/72 backdrop-blur-xl" aria-label="Eventify workspaces">
           <div className="mx-auto flex max-w-[1440px] flex-wrap gap-1 px-page py-2 sm:px-page-wide lg:flex-nowrap lg:overflow-x-auto lg:px-page-wide-lg">
             {workspaceNavigation.map(({ href, label, icon: Icon, matches }) => {
               const active = matches(pathname);
@@ -174,7 +174,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md px-3 text-[10px] font-semibold transition-colors",
-                  active ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-[var(--muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--foreground)]",
+                  active ? "border border-cyan-100/10 bg-cyan-100/[0.10] text-cyan-100 shadow-[0_8px_24px_rgba(3,17,30,0.12)]" : "text-cyan-100/55 hover:bg-cyan-100/[0.06] hover:text-white",
                 )}
               >
                 <Icon size={14} />
@@ -184,14 +184,14 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
           </div>
         </nav>
         <main className={cn(
-          "flex w-full flex-1 flex-col px-page py-workspace-block pb-[84px] sm:px-page-wide md:pb-workspace-block lg:px-page-wide-lg",
+          "relative z-[2] flex w-full flex-1 flex-col px-page py-workspace-block pb-[84px] sm:px-page-wide md:pb-workspace-block lg:px-page-wide-lg",
           isCommunityDetailRoute
             ? "min-h-0 max-w-none overflow-x-hidden px-0 py-0 pb-0 md:pb-0"
             : "mx-auto max-w-[1440px]",
         )}>
           {children}
         </main>
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-[var(--background)] px-1 py-1.5 md:hidden" aria-label="Mobile navigation">
+        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-cyan-100/10 bg-[#071827]/92 px-1 py-1.5 backdrop-blur-2xl md:hidden" aria-label="Mobile navigation">
           {[
             { href: "/events", label: "Events", icon: CalendarDays },
             { href: "/community", label: "Community", icon: UsersRound },
@@ -209,7 +209,7 @@ export function WorkspaceShell({ children, identity, showAmbassadorDashboard = f
             );
           })}
         </nav>
-        <footer className="flex flex-col gap-2 border-t px-page py-card text-[10px] tracking-wide text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-page-wide lg:px-page-wide-lg">
+        <footer className="relative z-[2] flex flex-col gap-2 border-t border-cyan-100/10 bg-[#091c2b]/55 px-page py-card text-[10px] tracking-wide text-[var(--muted)] backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:px-page-wide lg:px-page-wide-lg">
           <span>{identity.name} · {identity.tagline}</span>
           <span>Built for students across Bangladesh</span>
         </footer>

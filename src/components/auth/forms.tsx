@@ -77,9 +77,11 @@ export function LoginForm() {
   const [state, formAction, pending] = useActionState(signIn, initialAuthFormState);
   const searchParams = useSearchParams();
   const accountDisabled = searchParams.get("error") === "account_disabled";
+  const nextPath = searchParams.get("next") ?? "";
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="next" value={nextPath} />
       <InputField label="Email address" name="email" type="email" autoComplete="email" required placeholder="you@example.com" error={fieldError(state, "email")} />
       <InputField label="Password" name="password" type="password" autoComplete="current-password" required placeholder="Your password" error={fieldError(state, "password")} />
       <div className="-mt-1 flex justify-end"><Link href="/forgot-password" className="text-[11px] font-semibold text-[var(--accent)] hover:text-[var(--foreground)]">Forgot password?</Link></div>

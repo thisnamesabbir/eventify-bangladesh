@@ -99,13 +99,13 @@ export const workspaceSections: WorkspaceSection[] = [
 ];
 
 export const homeNavigation = {
-  href: "/events",
+  href: "/dashboard",
   label: "Home",
   icon: LayoutDashboard,
 };
 
 export const workspaceNavigation = [
-  { href: "/", label: "Home", icon: Home, matches: (pathname: string) => pathname === "/" },
+  { href: "/dashboard", label: "Home", icon: Home, matches: (pathname: string) => pathname === "/dashboard" },
   { href: "/events", label: "Events", icon: CalendarDays, matches: (pathname: string) => pathname === "/events" || pathname.startsWith("/events/") },
   { href: "/community", label: "Community", icon: UsersRound, matches: (pathname: string) => pathname === "/community" || pathname.startsWith("/community/") },
   { href: "/announcements", label: "Announcements", icon: Bell, matches: (pathname: string) => pathname === "/announcements" },

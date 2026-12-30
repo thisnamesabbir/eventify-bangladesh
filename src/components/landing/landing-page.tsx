@@ -40,52 +40,34 @@ const destinations = [
 
 function HeroSection({ identity }: { identity: OrganizationIdentity }) {
   return (
-    <section className="overflow-hidden border-b border-[var(--line)] bg-[var(--surface)]">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 py-10 sm:gap-10 sm:px-7 sm:py-14 lg:gap-12 lg:px-10 lg:py-16">
-        <div className="relative z-10 w-full">
-          <div className="mb-7 flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">
-            <span className="h-px w-8 bg-[var(--accent)]" />
+    <section className="winter-hero border-b border-cyan-100/10">
+      <div className="relative z-10 mx-auto flex min-h-[inherit] w-full max-w-[1440px] items-end px-4 py-12 sm:px-7 sm:py-16 lg:px-10 lg:py-20">
+        <div className="hero-surface winter-card-3d w-full max-w-[760px] rounded-lg px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-11">
+          <div className="mb-6 flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.24em] text-cyan-100/75">
+            <span className="h-px w-8 bg-cyan-300" />
             A student organization for Bangladesh
           </div>
-          <h1 className="max-w-[900px] text-balance font-serif text-[clamp(2rem,8vw,3.35rem)] leading-[0.98] font-normal sm:text-[clamp(3.35rem,5vw,5.4rem)]">
+          <h1 className="max-w-[760px] text-balance text-[clamp(3rem,8vw,6.5rem)] font-semibold leading-[0.92] text-white">
             {identity.homepageHeadline}
           </h1>
-          <p className="mt-5 max-w-[720px] text-[15px] leading-7 text-[var(--muted)] sm:mt-6 sm:text-[17px] sm:leading-8">
+          <p className="mt-6 max-w-[620px] text-[15px] leading-7 text-slate-200/78 sm:text-[17px] sm:leading-8">
             {identity.positioning}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {identity.primaryCtaLabel && identity.primaryCtaHref && <Link href={identity.primaryCtaHref} className="group inline-flex min-h-12 items-center gap-3 bg-[var(--accent-strong)] px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:brightness-110">
-              {identity.primaryCtaLabel} <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+            {identity.primaryCtaLabel && identity.primaryCtaHref && <Link href={identity.primaryCtaHref} className="group inline-flex min-h-12 items-center gap-3 rounded-md bg-cyan-300 px-5 text-sm font-bold text-[#082136] shadow-[0_14px_40px_rgba(114,212,248,0.18)] transition hover:-translate-y-1 hover:bg-cyan-100">
+              {identity.primaryCtaLabel} <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
             </Link>}
-            {identity.secondaryCtaLabel && identity.secondaryCtaHref && <Link href={identity.secondaryCtaHref} className="inline-flex min-h-12 items-center gap-2.5 border border-[var(--line)] px-5 text-sm font-semibold transition hover:border-[var(--accent)] hover:text-[var(--accent)]">
+            {identity.secondaryCtaLabel && identity.secondaryCtaHref && <Link href={identity.secondaryCtaHref} className="inline-flex min-h-12 items-center gap-2.5 rounded-md border border-cyan-100/20 bg-white/[0.04] px-5 text-sm font-semibold text-white backdrop-blur-md transition hover:-translate-y-1 hover:border-cyan-200/50">
               {identity.secondaryCtaLabel} <ArrowUpRight size={15} />
             </Link>}
           </div>
-          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[var(--line)] pt-5 text-[10px] font-medium tracking-wide text-[var(--muted)] sm:mt-10">
+          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-cyan-100/12 pt-5 text-[10px] font-medium tracking-wide text-cyan-100/65 sm:mt-10">
             <span>Schools · Colleges · Universities</span>
-            <span className="hidden h-3 w-px bg-[var(--line)] sm:block" />
-            <a href="#mission" className="inline-flex items-center gap-1.5 text-[var(--foreground)] transition hover:text-[var(--accent)]">
+            <span className="hidden h-3 w-px bg-cyan-100/15 sm:block" />
+            <a href="#mission" className="inline-flex items-center gap-1.5 text-cyan-100 transition hover:text-white">
               What we stand for <ArrowDownRight size={13} />
             </a>
           </div>
-        </div>
-
-        <div className="relative w-full min-h-[380px] overflow-hidden border border-[var(--line)] bg-[#101b2a] sm:min-h-[470px] lg:min-h-[580px]">
-            <div aria-hidden="true" className="absolute inset-0 grid grid-cols-2 grid-rows-2">
-              {identity.focusAreas.slice(0, 4).map((area, index) => (
-                <div key={area} className={`flex border-b border-r border-white/10 p-4 sm:p-6 ${index >= 2 ? "items-start pt-3 sm:pt-4" : "items-center"} ${index === 0 || index === 3 ? "bg-white/[0.035]" : ""}`}>
-                  <span className="max-w-[15ch] font-serif text-lg leading-tight text-white/75 sm:text-2xl">{area}</span>
-                </div>
-              ))}
-            </div>
-            <>
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#101b2a]/95 via-[#101b2a]/15 to-[#101b2a]/15" />
-              <div className="absolute bottom-0 left-0 max-w-lg p-5 text-white sm:p-7">
-                <p className="text-[9px] font-semibold uppercase tracking-[0.19em] text-white/75">{identity.tagline}</p>
-                <p className="mt-3 font-serif text-2xl leading-tight sm:text-3xl">Ideas grow stronger when students can build together.</p>
-              </div>
-              <p className="absolute right-4 top-4 border border-white/20 bg-[#101b2a]/75 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.13em] text-white">Our areas of focus</p>
-            </>
         </div>
       </div>
     </section>

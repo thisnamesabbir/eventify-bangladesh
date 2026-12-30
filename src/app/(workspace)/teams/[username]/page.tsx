@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import { TeamWorkspace } from "@/components/teams/team-workspace";
 import { requireUser } from "@/lib/auth/current-user";
 import { createClient } from "@/lib/supabase/server";
@@ -14,10 +14,9 @@ export const metadata: Metadata = {
   description: "Explore a team profile, membership, activity, and events on Eventify.",
 };
 
-export const instant = false;
 
 export default async function TeamProfilePage({ params }: PageProps) {
-  await io();
+  await connection();
   const user = await requireUser();
   const { username } = await params;
   const supabase = await createClient();

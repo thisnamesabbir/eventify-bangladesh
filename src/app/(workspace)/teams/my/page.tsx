@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import { TeamWorkspace } from "@/components/teams/team-workspace";
 import { requireUser } from "@/lib/auth/current-user";
 
@@ -8,10 +8,9 @@ export const metadata: Metadata = {
   description: "Manage your teams and team memberships.",
 };
 
-export const instant = false;
 
 export default async function MyTeamsPage() {
-  await io();
+  await connection();
   const user = await requireUser();
   return <TeamWorkspace key="mine" userId={user.id} initialTab="mine" />;
 }

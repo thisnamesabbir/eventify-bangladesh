@@ -19,12 +19,12 @@ export function MarketingNav({ identity }: { identity: OrganizationIdentity }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--background)]">
+    <header className="sticky top-0 z-50 border-b border-cyan-100/10 bg-[#071827]/82 backdrop-blur-2xl text-white">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-5 px-page sm:px-page-wide lg:px-page-wide-lg">
         <Brand name={identity.name} logoUrl={identity.logoUrl} tagline={identity.tagline} />
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Main navigation">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="text-[13px] font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]">
+            <Link key={link.href} href={link.href} className="text-[13px] font-medium text-cyan-100/65 transition-colors hover:text-white">
               {link.label}
             </Link>
           ))}

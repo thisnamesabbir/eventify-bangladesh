@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,21 +23,34 @@ export const metadata: Metadata = {
 };
 
 async function EventDetailsContent({ params }: Props) {
-  await io();
+  await connection();
   const { slug } = await params;
   const [event, user] = await Promise.all([getEventBySlug(slug), getCurrentUser()]);
-  if (!event || !user) notFound();
+  if (!event) notFound();
 
-  const [manager, admin, communityAdmin, supabase] = await Promise.all([
-    isEventManager(event.id, user.id),
-    isEventAdmin(user.id),
-    isCommunityAdminForEvent(event.id, user.id),
-    createClient(),
-  ]);
+  const supabase = await createClient();
+  let manager = false;
+  let admin = false;
+  let communityAdmin = false;
+
+  if (user) {
+    [manager, admin, communityAdmin] = await Promise.all([
+      isEventManager(event.id, user.id),
+      isEventAdmin(user.id),
+      isCommunityAdminForEvent(event.id, user.id),
+    ]);
+  }
+
+  const canManage = manager || admin || communityAdmin;
+  if (!["Published", "Ongoing"].includes(event.status) && !canManage) notFound();
   const [{ data: registration, error: registrationError }, { data: bookmark, error: bookmarkError }, { data: organizerProfile, error: organizerError }, { data: community, error: communityError }] =
     await Promise.all([
-      supabase.from("event_registrations").select("status").eq("event_id", event.id).eq("user_id", user.id).maybeSingle(),
-      supabase.from("event_bookmarks").select("event_id").eq("event_id", event.id).eq("user_id", user.id).maybeSingle(),
+      user
+        ? supabase.from("event_registrations").select("status").eq("event_id", event.id).eq("user_id", user.id).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      user
+        ? supabase.from("event_bookmarks").select("event_id").eq("event_id", event.id).eq("user_id", user.id).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
       supabase.from("profiles").select("full_name, username, avatar_url, institution").eq("id", event.organizer_id).maybeSingle(),
       event.community_id
         ? supabase.from("communities").select("name,slug").eq("id", event.community_id).maybeSingle()
@@ -47,7 +60,6 @@ async function EventDetailsContent({ params }: Props) {
 
   const isRegistered = ["pending", "confirmed", "waitlisted"].includes(registration?.status ?? "");
   const isConfirmed = registration?.status === "confirmed";
-  const canManage = manager || admin || communityAdmin;
   const [privateDetailsResult, announcementResult, eventSponsorsResult, eventResultsResult, scheduleResult, winnersResult, certificateResult] = await Promise.all([
     canManage || isConfirmed
       ? supabase.from("event_private_details").select("online_meeting_url").eq("event_id", event.id).maybeSingle()
@@ -71,11 +83,13 @@ async function EventDetailsContent({ params }: Props) {
       .eq("event_id", event.id)
       .eq("is_published", true)
       .order("created_at", { ascending: true }),
-    supabase.from("event_certificates")
-      .select("certificate_url,issued_at")
-      .eq("event_id", event.id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
+    user
+      ? supabase.from("event_certificates")
+          .select("certificate_url,issued_at")
+          .eq("event_id", event.id)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (privateDetailsResult.error || announcementResult.error || eventSponsorsResult.error || eventResultsResult.error || scheduleResult.error || winnersResult.error || certificateResult.error) {
     throw new Error("Could not load event updates.");
@@ -396,23 +410,36 @@ async function EventDetailsContent({ params }: Props) {
                   <span className={`size-2 rounded-full ${registrationOpen ? "bg-[var(--success)]" : "bg-[var(--muted)]"}`} />
                   {event.registration_count >= event.max_participants ? "Registration full" : registrationOpen ? "Registration is open" : "Registration has closed"}
                 </p>
-                <EventInteractions
-                  eventId={event.id}
-                  slug={event.slug}
-                  isRegistered={isRegistered}
-                  registrationStatus={registration?.status ?? null}
-                  registrationMode={event.registration_mode ?? "individual"}
-                  requiredDocuments={event.required_documents ?? []}
-                  isBookmarked={Boolean(bookmark)}
-                  canRegister={registrationOpen || isRegistered}
-                  registrationFields={(registrationFields ?? []).map((field) => ({
-                    id: field.id,
-                    label: field.label,
-                    field_type: field.field_type,
-                    is_required: field.is_required,
-                    options: Array.isArray(field.options) ? field.options.filter((option): option is string => typeof option === "string") : [],
-                  }))}
-                />
+                {user ? (
+                  <EventInteractions
+                    eventId={event.id}
+                    slug={event.slug}
+                    isRegistered={isRegistered}
+                    registrationStatus={registration?.status ?? null}
+                    registrationMode={event.registration_mode ?? "individual"}
+                    requiredDocuments={event.required_documents ?? []}
+                    isBookmarked={Boolean(bookmark)}
+                    canRegister={registrationOpen || isRegistered}
+                    registrationFields={(registrationFields ?? []).map((field) => ({
+                      id: field.id,
+                      label: field.label,
+                      field_type: field.field_type,
+                      is_required: field.is_required,
+                      options: Array.isArray(field.options) ? field.options.filter((option): option is string => typeof option === "string") : [],
+                    }))}
+                  />
+                ) : (
+                  <div className="rounded-lg border bg-[var(--surface-raised)] p-4">
+                    <p className="text-sm font-semibold">Want to participate?</p>
+                    <p className="mt-1 text-xs leading-5 text-[var(--muted)]">Sign in to register for this event or save it to your bookmarks.</p>
+                    <Link
+                      href={`/login?next=${encodeURIComponent(`/events/${event.slug}`)}`}
+                      className="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--accent-strong)] px-4 text-xs font-semibold text-white transition hover:brightness-110"
+                    >
+                      Sign in to continue
+                    </Link>
+                  </div>
+                )}
               </div>
             ) : null}
           </div>

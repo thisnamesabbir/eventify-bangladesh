@@ -22,6 +22,8 @@ import {
 import Image from "next/image";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { useTypingIndicator } from "@/components/chat/use-typing-indicator";
 import { getMessageListState, isCurrentMessageRequest } from "@/lib/community/chat-client-state";
 import type { CommunityRole } from "@/lib/community/types";
 
@@ -265,7 +267,6 @@ export function CommunityChat({
   const [searching, setSearching] = useState(false);
   const [unreadByChannel, setUnreadByChannel] = useState<Record<string, number>>({});
   const [onlineCount, setOnlineCount] = useState(0);
-  const [typingUsers, setTypingUsers] = useState<string[]>([]);
   const [showChannelForm, setShowChannelForm] = useState(false);
   const [channelName, setChannelName] = useState("");
   const [channelDescription, setChannelDescription] = useState("");
@@ -292,6 +293,13 @@ export function CommunityChat({
   const reactionInFlightRef = useRef(new Set<string>());
   const messagesRef = useRef(messages);
   const activeChannel = channels.find((channel) => channel.id === activeChannelId) ?? null;
+  const { typingUsers, markTyping, stopTyping } = useTypingIndicator({
+    supabase,
+    conversationType: "community",
+    conversationId: activeChannelId,
+    userId,
+    enabled: Boolean(activeChannelId) && !activeChannel?.archived_at,
+  });
   const messageListState = getMessageListState(loading, loadError, messages.length);
   const canAdmin = role === "owner" || role === "admin";
   const canModerate = role === "owner" || role === "admin" || role === "moderator";
@@ -513,7 +521,6 @@ export function CommunityChat({
       && activeChannelIdRef.current === activeChannelId;
     let roomActive = true;
     let hasConnected = false;
-    let typingTimer: ReturnType<typeof setTimeout>;
     const room = supabase.channel(`channel:${activeChannelId}`, {
       config: { private: true, presence: { key: userId } },
     })
@@ -546,12 +553,6 @@ export function CommunityChat({
         table: "community_chat_notifications",
         filter: `recipient_id=eq.${userId}`,
       }, () => void refreshUnreadCounts(isCurrentSelection))
-      .on("broadcast", { event: "typing" }, ({ payload }) => {
-        if (!roomActive || payload.user_id === userId || typeof payload.user_name !== "string") return;
-        setTypingUsers((users) => [...new Set([...users, payload.user_name])]);
-        clearTimeout(typingTimer);
-        typingTimer = setTimeout(() => setTypingUsers([]), 2500);
-      })
       .on("presence", { event: "sync" }, () => {
         if (roomActive) setOnlineCount(Object.keys(room.presenceState()).length);
       });
@@ -577,10 +578,8 @@ export function CommunityChat({
 
     return () => {
       roomActive = false;
-      clearTimeout(typingTimer);
       roomRef.current = null;
       void supabase.removeChannel(room);
-      setTypingUsers([]);
       setOnlineCount(0);
     };
   }, [activeChannelId, loadMessages, refreshMessageReactions, refreshUnreadCounts, supabase, userId]);
@@ -592,18 +591,6 @@ export function CommunityChat({
     }
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, loading]);
-
-  useEffect(() => {
-    if (!activeChannelId || !draft.trim()) return;
-    const timer = setTimeout(() => {
-      void roomRef.current?.send({
-        type: "broadcast",
-        event: "typing",
-        payload: { user_id: userId, user_name: userName },
-      });
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [activeChannelId, draft, userId, userName]);
 
   async function loadOlder() {
     if (!activeChannelId || !olderCursor || loadingOlder || search) return;
@@ -681,8 +668,10 @@ export function CommunityChat({
       && activeChannelIdRef.current === channelId;
     if (!draft.trim() && !file) {
       setError("Write a message or attach a file.");
+      stopTyping();
       return;
     }
+    stopTyping();
     if (draft.length > 4000) {
       setError("Messages must be 4,000 characters or fewer.");
       return;
@@ -1246,7 +1235,11 @@ export function CommunityChat({
           <div ref={bottomRef} />
         </div>
 
-        <div className="min-h-5 px-4 text-[9px] text-[var(--muted)]" aria-live="polite">{typingUsers.length ? `${typingUsers.join(", ")} typing…` : `${onlineCount} member${onlineCount === 1 ? "" : "s"} online`}</div>
+        <div className="flex min-h-5 items-center px-4">
+          {typingUsers.length
+            ? <TypingIndicator users={typingUsers} />
+            : <span className="text-[9px] text-[var(--muted)]">{onlineCount} member{onlineCount === 1 ? "" : "s"} online</span>}
+        </div>
         {activeChannel.archived_at
           ? <div className="border-t border-[var(--line)] p-4 text-center text-[10px] text-[var(--muted)]">This channel is archived. You can read its history, but posting and other changes are disabled.</div>
           : <form onSubmit={submitMessage} className="border-t border-[var(--line)] p-3 sm:px-5">
@@ -1260,7 +1253,7 @@ export function CommunityChat({
           </div>}
           <div className="flex items-end gap-2 rounded-xl border bg-[var(--background)] p-2">
             <label className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--surface)]" title="Attach file"><Paperclip size={15} /><input ref={attachmentInputRef} type="file" accept={FILE_TYPES.join(",")} className="sr-only" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} rows={1} placeholder={activeChannel.name === "announcements" && !canModerate ? "Only moderators can post announcements" : `Message #${activeChannel.name}`} disabled={activeChannel.name === "announcements" && !canModerate} className="max-h-32 min-h-8 flex-1 resize-y bg-transparent py-2 text-[11px] outline-none placeholder:text-[var(--muted)] disabled:cursor-not-allowed" />
+            <textarea value={draft} onChange={(event) => { setDraft(event.target.value); markTyping(event.target.value); }} onBlur={stopTyping} maxLength={4000} rows={1} placeholder={activeChannel.name === "announcements" && !canModerate ? "Only moderators can post announcements" : `Message #${activeChannel.name}`} disabled={activeChannel.name === "announcements" && !canModerate} className="max-h-32 min-h-8 flex-1 resize-y bg-transparent py-2 text-[11px] outline-none placeholder:text-[var(--muted)] disabled:cursor-not-allowed" />
             <button disabled={sending || (!draft.trim() && !file) || (activeChannel.name === "announcements" && !canModerate)} aria-label="Send message" className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent-strong)] text-white disabled:opacity-50">{sending ? <span className="text-[9px]">…</span> : <Send size={14} />}</button>
           </div>
           <p className="mt-1 px-1 text-[8px] text-[var(--muted)]">Messages are visible to channel members. Files up to 10 MiB.</p>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,6 +10,8 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { getDiscoverableEvents, getEventCategories, hasEventManagementAccess, isEventAdmin } from "@/lib/events/queries";
 import { formatEventDate, getEventCategoryName, isEventRegistrationWindowOpen, type EventRecord } from "@/lib/events/types";
 import { createClient } from "@/lib/supabase/server";
+import { getOrganizationIdentity } from "@/lib/organization/server";
+import { WorkspaceShell } from "@/components/workspace-shell";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -94,7 +96,7 @@ function SectionTitle({ eyebrow, title, detail, href, id }: { eyebrow: string; t
 }
 
 async function EventsContent({ searchParams }: { searchParams: SearchParams }) {
-  await io();
+  await connection();
   const search = await searchParams;
   const query = firstValue(search.q).slice(0, 80);
   const requestedCategory = firstValue(search.category);
@@ -143,7 +145,7 @@ async function EventsContent({ searchParams }: { searchParams: SearchParams }) {
   const otherUpcoming = remaining.filter((event) => !excludedIds.has(event.id)).slice(0, 12);
 
   return (
-    <section className="rise-in mx-auto w-full max-w-[1440px]">
+    <section className="event-page rise-in mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <header className="grid gap-6 border-b border-[var(--line)] pb-7 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-[var(--muted)]">
@@ -240,10 +242,28 @@ async function EventsContent({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-export default function EventsPage({ searchParams }: { searchParams: SearchParams }) {
-  return (
+export default async function EventsPage({ searchParams }: { searchParams: SearchParams }) {
+  const user = await getCurrentUser();
+  const content = (
     <Suspense fallback={<div className="min-h-[40rem] animate-pulse rounded-xl bg-[var(--surface)]" aria-label="Loading events" />}>
       <EventsContent searchParams={searchParams} />
     </Suspense>
+  );
+
+  if (!user) return content;
+
+  const [identity, eventAdmin, eventManagementAccess] = await Promise.all([
+    getOrganizationIdentity(),
+    isEventAdmin(user.id),
+    hasEventManagementAccess(user.id),
+  ]);
+
+  return (
+    <WorkspaceShell
+      identity={identity}
+      showEventManagement={eventAdmin || eventManagementAccess}
+    >
+      {content}
+    </WorkspaceShell>
   );
 }

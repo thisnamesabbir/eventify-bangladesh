@@ -14,10 +14,10 @@ export function EventFilters({
   date: string;
   eventType: string;
 }) {
-  const inputClass = "h-11 w-full border bg-[var(--background)] px-3 text-sm outline-none transition focus:border-[var(--accent)]";
+  const inputClass = "h-11 w-full border border-cyan-100/12 bg-[#0d2a40]/88 px-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-cyan-300/60 focus:bg-[#102d43]";
 
   return (
-    <form action="/events" className="border-y border-[var(--line)] py-4">
+    <form action="/events" className="event-filter-panel border-y border-cyan-100/12 px-4 py-4 sm:px-5">
       <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
         <SlidersHorizontal size={14} className="text-[var(--accent)]" /> Search &amp; refine
       </div>
